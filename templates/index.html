@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MindGuard AI | Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --bg: #0b0e14; --glass: rgba(255, 255, 255, 0.03); --accent: #38bdf8; --stress: #f43f5e; }
+        body { background: var(--bg); color: #f8fafc; font-family: 'Inter', sans-serif; display: flex; height: 100vh; overflow: hidden; }
+        
+        .sidebar { width: 280px; background: #111827; padding: 30px; border-right: 1px solid #1e293b; }
+        .nav-link { color: #94a3b8; padding: 15px; margin: 10px 0; cursor: pointer; border-radius: 12px; transition: 0.4s; border: 1px solid transparent; }
+        .nav-link:hover { background: var(--glass); border-color: var(--accent); color: var(--accent); }
+        .nav-link.active { background: linear-gradient(135deg, #38bdf8, #818cf8); color: white; box-shadow: 0 10px 20px -5px rgba(56, 189, 248, 0.4); }
+
+        .main-content { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .glass-card { background: var(--glass); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05); border-radius: 24px; padding: 30px; margin-bottom: 25px; }
+        
+        .fusion-meter { font-size: 48px; font-weight: 800; background: linear-gradient(to right, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .advice-box { background: rgba(56, 189, 248, 0.1); border-left: 6px solid var(--accent); padding: 20px; border-radius: 12px; margin-top: 20px; line-height: 1.6; }
+        
+        video-img { width: 100%; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="text-center mb-5">
+        <h2 style="letter-spacing: -1px; font-weight: 800;">🧠 Mind<span class="text-info">Guard_AI</span></h2>
+        <span class="badge bg-dark text-info border border-info px-3">LOCAL EDGE AI</span>
+    </div>
+    
+    <div class="nav-link active" onclick="showTab('cam', this)">📸 Visual Intelligence</div>
+    <div class="nav-link" onclick="showTab('audio', this)">🎙️ Acoustic Analysis</div>
+    <div class="nav-link" onclick="showTab('text', this)">✍️ Lexical Sentiment</div>
+</div>
+
+<div class="main-content">
+    <div class="row">
+        <div class="col-lg-7">
+            <div id="cam" class="section active">
+                <div class="glass-card">
+                    <h4 class="mb-4">Real-time Biometric Feed</h4>
+                    <img src="{{ url_for('video_feed') }}" class="img-fluid rounded-4">
+                </div>
+            </div>
+
+            <div id="audio" class="section">
+                <div class="glass-card text-center py-5">
+                    <h4 class="mb-5">Voice Prosody Analysis</h4>
+                    <div style="font-size: 100px; filter: drop-shadow(0 0 20px #38bdf8);">🎙️</div>
+                    <p class="mt-4 text-info">Listening for vocal tremors and pitch shifts...</p>
+                </div>
+            </div>
+
+            <div id="text" class="section">
+                <div class="glass-card">
+                    <h4 class="mb-4">Sentiment Input</h4>
+                    <textarea id="textInput" class="form-control bg-dark text-white p-4" rows="6" placeholder="Document your current thoughts..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="glass-card h-100">
+                <h4 class="text-secondary mb-2">Universal Stress Index</h4>
+                <div class="fusion-meter" id="total-score">0.0%</div>
+                <hr class="border-secondary opacity-20">
+                
+                <h5 class="mt-4">Doctor Guidance</h5>
+                <div class="advice-box" id="doctor-advice">
+                    Initializing multi-modal fusion engine... Please engage with the input modules.
+                </div>
+                
+                <div class="mt-5 pt-5">
+                    <small class="text-muted">SYSTEM STATUS</small>
+                    <div class="d-flex justify-content-between mt-2">
+                        <span>AI Inference: <span class="text-success">Online</span></span>
+                        <span>Privacy: <span class="text-info">Edge Secure</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTab(id, el) {
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'audio') initMic();
+    }
+
+    // Fusion Score Polling
+    setInterval(() => {
+        fetch('/get_fusion_score')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('total-score').innerText = data.index + "%";
+            document.getElementById('doctor-advice').innerHTML = data.advice;
+            
+            // Visual feedback for high stress
+            if(data.index > 70) {
+                document.getElementById('total-score').style.background = "linear-gradient(to right, #f43f5e, #fb7185)";
+                document.getElementById('total-score').style.webkitBackgroundClip = "text";
+            } else {
+                document.getElementById('total-score').style.background = "linear-gradient(to right, #38bdf8, #818cf8)";
+                document.getElementById('total-score').style.webkitBackgroundClip = "text";
+            }
+        });
+    }, 2000);
+
+    async function initMic() {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = new AudioContext();
+        const analyzer = ctx.createAnalyser();
+        const src = ctx.createMediaStreamSource(stream);
+        src.connect(analyzer);
+        const data = new Uint8Array(analyzer.frequencyBinCount);
+        setInterval(() => {
+            analyzer.getByteFrequencyData(data);
+            let avg = data.reduce((a,b) => a+b) / data.length;
+            fetch('/analyze_audio', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({level: avg / 255})
+            });
+        }, 3000);
+    }
+
+    document.getElementById('textInput').addEventListener('input', (e) => {
+        fetch('/analyze_text', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({text: e.target.value})
+        });
+    });
+</script>
+
+</body>
+</html>
